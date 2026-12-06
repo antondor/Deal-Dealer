@@ -33,8 +33,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Used to capture photo proof for deals.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Used to pick a person from your contacts when creating a deal.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string/>
+	<string>Used to attach location details to deals.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

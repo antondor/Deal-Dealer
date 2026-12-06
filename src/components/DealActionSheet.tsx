@@ -1,8 +1,10 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform, Modal } from 'react-native';
 import { observer } from 'mobx-react-lite';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
-import DatePicker from 'react-native-date-picker';
+import DateTimePicker, {
+    DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import Share from 'react-native-share';
 import EStyleSheet from 'react-native-extended-stylesheet';
 import { Deal } from '../types/deal';
@@ -10,7 +12,7 @@ import { colors } from '../theme/styles';
 import { themeStore } from '../store/ThemeStore';
 import { dealsStore } from '../store/DealsStore';
 import { showPopup } from '../store/PopupStore';
-import { ReButton } from './UiPrimitives';
+import { ReButton, SurfaceCard } from './UiPrimitives';
 
 interface DealActionSheetProps {
     deal: Deal | null;
@@ -27,13 +29,54 @@ export const DealActionSheet = observer(function DealActionSheet({
 }: DealActionSheetProps): React.JSX.Element {
     const sheetRef = useRef<BottomSheet>(null);
     const snapPoints = useMemo(() => ['48%'], []);
-    const [datePickerOpen, setDatePickerOpen] = useState(false);
+    const [tempDeadline, setTempDeadline] = useState<Date>(() => new Date());
+    const [androidPickerMode, setAndroidPickerMode] = useState<'date' | 'time' | null>(
+        null,
+    );
+    const [iosPickerVisible, setIosPickerVisible] = useState(false);
     const c = themeStore.colors;
 
     const isOverdue =
         !!deal &&
         deal.status === 'active' &&
         new Date(deal.deadline).getTime() < dealsStore.nowMs;
+
+    const handleOpenDatePicker = (): void => {
+        if (!deal) {
+            return;
+        }
+        const currentDeadline = new Date(deal.deadline);
+        setTempDeadline(currentDeadline);
+        if (Platform.OS === 'ios') {
+            setIosPickerVisible(true);
+            return;
+        }
+        setAndroidPickerMode('date');
+    };
+
+    const handleAndroidPickerChange = (
+        event: DateTimePickerEvent,
+        selectedDate?: Date,
+    ): void => {
+        if (event.type === 'dismissed') {
+            setAndroidPickerMode(null);
+            return;
+        }
+
+        const nextDate = selectedDate ?? tempDeadline;
+        setTempDeadline(nextDate);
+
+        if (androidPickerMode === 'date') {
+            setAndroidPickerMode('time');
+            return;
+        }
+
+        if (deal) {
+            dealsStore.updateDeadline(deal.id, nextDate);
+            onClose();
+        }
+        setAndroidPickerMode(null);
+    };
 
     const handleRemind = async (): Promise<void> => {
         if (!deal) {
@@ -94,7 +137,7 @@ export const DealActionSheet = observer(function DealActionSheet({
                         <ReButton
                             label="Extend Deadline"
                             variant="secondary"
-                            onPress={() => setDatePickerOpen(true)}
+                            onPress={handleOpenDatePicker}
                         />
                         {!isOverdue ? (
                             <ReButton
@@ -123,19 +166,57 @@ export const DealActionSheet = observer(function DealActionSheet({
                 ) : null}
             </BottomSheetView>
 
-            {deal ? (
-                <DatePicker
-                    modal
-                    open={datePickerOpen}
-                    date={new Date(deal.deadline)}
-                    theme={themeStore.isDark ? 'dark' : 'light'}
-                    onConfirm={selectedDate => {
-                        setDatePickerOpen(false);
-                        dealsStore.updateDeadline(deal.id, selectedDate);
-                        onClose();
-                    }}
-                    onCancel={() => setDatePickerOpen(false)}
+            {deal && Platform.OS === 'android' && androidPickerMode !== null ? (
+                <DateTimePicker
+                    value={tempDeadline}
+                    mode={androidPickerMode}
+                    is24Hour
+                    display="default"
+                    onChange={handleAndroidPickerChange}
                 />
+            ) : null}
+
+            {deal && Platform.OS === 'ios' ? (
+                <Modal
+                    visible={iosPickerVisible}
+                    transparent
+                    animationType="slide"
+                    onRequestClose={() => setIosPickerVisible(false)}
+                >
+                    <View style={eStyles.modalBackdrop}>
+                        <SurfaceCard style={eStyles.modalSheet}>
+                            <DateTimePicker
+                                value={tempDeadline}
+                                mode="datetime"
+                                display="spinner"
+                                themeVariant={themeStore.isDark ? 'dark' : 'light'}
+                                onChange={(_event, selectedDate) => {
+                                    if (selectedDate) {
+                                        setTempDeadline(selectedDate);
+                                    }
+                                }}
+                            />
+                            <View style={eStyles.modalActions}>
+                                <ReButton
+                                    label="Cancel"
+                                    variant="outline"
+                                    onPress={() => setIosPickerVisible(false)}
+                                    style={eStyles.modalBtn}
+                                />
+                                <ReButton
+                                    label="Confirm"
+                                    variant="primary"
+                                    onPress={() => {
+                                        dealsStore.updateDeadline(deal.id, tempDeadline);
+                                        setIosPickerVisible(false);
+                                        onClose();
+                                    }}
+                                    style={eStyles.modalBtn}
+                                />
+                            </View>
+                        </SurfaceCard>
+                    </View>
+                </Modal>
             ) : null}
         </BottomSheet>
     );
@@ -154,6 +235,23 @@ const eStyles = EStyleSheet.create({
     },
     actions: {
         gap: '10rem',
+    },
+    modalBackdrop: {
+        flex: 1,
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    },
+    modalSheet: {
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        gap: '12rem',
+    },
+    modalActions: {
+        flexDirection: 'row',
+        gap: '10rem',
+    },
+    modalBtn: {
+        flex: 1,
     },
 });
 

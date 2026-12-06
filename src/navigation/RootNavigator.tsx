@@ -1,9 +1,9 @@
 import React from 'react';
-import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { observer } from 'mobx-react-lite';
 import { RootStackParamList } from '../types/navigation';
 import { themeStore } from '../store/ThemeStore';
-import { ThemeSwitch } from '../components/UiPrimitives';
+import { AppHeader } from '../components/AppHeader';
 import { DealsListScreen } from '../screens/DealsListScreen';
 import { CreateDealScreen } from '../screens/CreateDealScreen';
 import { DealCardScreen } from '../screens/DealCardScreen';
@@ -17,11 +17,15 @@ export const RootNavigator = observer(function RootNavigator(): React.JSX.Elemen
         <Stack.Navigator
             initialRouteName="DealsList"
             screenOptions={{
-                headerStyle: { backgroundColor: c.appBg },
-                headerTintColor: c.ink,
-                headerShadowVisible: false,
+                header: props => <AppHeader {...props} />,
                 contentStyle: { backgroundColor: c.appBg },
-                headerRight: () => <ThemeSwitch />,
+                statusBarStyle: themeStore.isDark ? 'light' : 'dark',
+                scrollEdgeEffects: {
+                    top: 'hidden',
+                    bottom: 'hidden',
+                    left: 'hidden',
+                    right: 'hidden',
+                },
             }}
         >
             <Stack.Screen

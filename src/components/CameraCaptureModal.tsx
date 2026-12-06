@@ -59,7 +59,12 @@ export function CameraCaptureModal({
     };
 
     return (
-        <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+        <Modal
+            visible={visible}
+            animationType="slide"
+            presentationStyle="fullScreen"
+            onRequestClose={onClose}
+        >
             <View style={eStyles.root}>
                 {device ? (
                     <Camera

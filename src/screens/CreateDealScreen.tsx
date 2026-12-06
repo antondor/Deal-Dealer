@@ -6,9 +6,13 @@ import {
     TextInput,
     Image,
     StyleSheet,
+    Platform,
+    Modal,
 } from 'react-native';
 import EStyleSheet from 'react-native-extended-stylesheet';
-import DatePicker from 'react-native-date-picker';
+import DateTimePicker, {
+    DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { observer } from 'mobx-react-lite';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { showPopup } from '../store/PopupStore';
@@ -37,10 +41,47 @@ export const CreateDealScreen = observer(function CreateDealScreen({
     const [deadline, setDeadline] = useState<Date>(
         () => new Date(Date.now() + 24 * 60 * 60 * 1000),
     );
-    const [datePickerOpen, setDatePickerOpen] = useState(false);
+    const [tempDeadline, setTempDeadline] = useState<Date>(
+        () => new Date(Date.now() + 24 * 60 * 60 * 1000),
+    );
+    const [androidPickerMode, setAndroidPickerMode] = useState<'date' | 'time' | null>(
+        null,
+    );
+    const [iosPickerVisible, setIosPickerVisible] = useState(false);
     const [cameraOpen, setCameraOpen] = useState(false);
     const [contactsOpen, setContactsOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+
+    const handleOpenDatePicker = (): void => {
+        if (Platform.OS === 'ios') {
+            setTempDeadline(deadline);
+            setIosPickerVisible(true);
+            return;
+        }
+        setTempDeadline(deadline);
+        setAndroidPickerMode('date');
+    };
+
+    const handleAndroidPickerChange = (
+        event: DateTimePickerEvent,
+        selectedDate?: Date,
+    ): void => {
+        if (event.type === 'dismissed') {
+            setAndroidPickerMode(null);
+            return;
+        }
+
+        const nextDate = selectedDate ?? tempDeadline;
+        setTempDeadline(nextDate);
+
+        if (androidPickerMode === 'date') {
+            setAndroidPickerMode('time');
+            return;
+        }
+
+        setDeadline(nextDate);
+        setAndroidPickerMode(null);
+    };
 
     const handleOpenContacts = async (): Promise<void> => {
         const granted = await ensurePermission('contacts');
@@ -161,7 +202,7 @@ export const CreateDealScreen = observer(function CreateDealScreen({
                 <ReButton
                     label="Choose Date & Time"
                     variant="outline"
-                    onPress={() => setDatePickerOpen(true)}
+                    onPress={handleOpenDatePicker}
                 />
             </SurfaceCard>
 
@@ -187,17 +228,57 @@ export const CreateDealScreen = observer(function CreateDealScreen({
                 style={eStyles.saveBtn}
             />
 
-            <DatePicker
-                modal
-                open={datePickerOpen}
-                date={deadline}
-                theme={themeStore.isDark ? 'dark' : 'light'}
-                onConfirm={selectedDate => {
-                    setDatePickerOpen(false);
-                    setDeadline(selectedDate);
-                }}
-                onCancel={() => setDatePickerOpen(false)}
-            />
+            {Platform.OS === 'android' && androidPickerMode !== null && (
+                <DateTimePicker
+                    value={tempDeadline}
+                    mode={androidPickerMode}
+                    is24Hour
+                    display="default"
+                    onChange={handleAndroidPickerChange}
+                />
+            )}
+
+            {Platform.OS === 'ios' && (
+                <Modal
+                    visible={iosPickerVisible}
+                    transparent
+                    animationType="slide"
+                    onRequestClose={() => setIosPickerVisible(false)}
+                >
+                    <View style={eStyles.modalBackdrop}>
+                        <SurfaceCard style={eStyles.modalSheet}>
+                            <DateTimePicker
+                                value={tempDeadline}
+                                mode="datetime"
+                                display="spinner"
+                                themeVariant={themeStore.isDark ? 'dark' : 'light'}
+                                onChange={(_event, selectedDate) => {
+                                    if (selectedDate) {
+                                        setTempDeadline(selectedDate);
+                                    }
+                                }}
+                            />
+                            <View style={eStyles.modalActions}>
+                                <ReButton
+                                    label="Cancel"
+                                    variant="outline"
+                                    onPress={() => setIosPickerVisible(false)}
+                                    style={eStyles.modalBtn}
+                                />
+                                <ReButton
+                                    label="Confirm"
+                                    variant="primary"
+                                    onPress={() => {
+                                        setDeadline(tempDeadline);
+                                        setIosPickerVisible(false);
+                                    }}
+                                    style={eStyles.modalBtn}
+                                />
+                            </View>
+                        </SurfaceCard>
+                    </View>
+                </Modal>
+            )}
 
             <ContactPickerModal
                 visible={contactsOpen}
@@ -247,6 +328,23 @@ const eStyles = EStyleSheet.create({
     },
     saveBtn: {
         marginTop: '4rem',
+    },
+    modalBackdrop: {
+        flex: 1,
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    },
+    modalSheet: {
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        gap: '12rem',
+    },
+    modalActions: {
+        flexDirection: 'row',
+        gap: '10rem',
+    },
+    modalBtn: {
+        flex: 1,
     },
 });
 
