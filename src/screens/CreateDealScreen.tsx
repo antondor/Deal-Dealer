@@ -214,7 +214,7 @@ export const CreateDealScreen = observer(function CreateDealScreen({
                     <Text style={[tStyles.hint, { color: c.subInk }]}>No photo captured yet</Text>
                 )}
                 <ReButton
-                    label={photoUri ? 'Retake Photo' : 'Take Photo Proof'}
+                    label={photoUri ? 'Retake Photo' : 'Take Photo'}
                     variant="outline"
                     onPress={handleOpenCamera}
                 />

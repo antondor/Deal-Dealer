@@ -1,4 +1,4 @@
-import React, { useRef, useState, ComponentRef } from 'react';
+import React, { useState } from 'react';
 import {
     Modal,
     View,
@@ -11,13 +11,11 @@ import EStyleSheet from 'react-native-extended-stylesheet';
 import {
     Camera,
     useCameraDevice,
+    usePhotoOutput,
     TargetCameraPosition,
 } from 'react-native-vision-camera';
 import { colors } from '../theme/styles';
-
-type CameraInstance = ComponentRef<typeof Camera> & {
-    takePhoto?: () => Promise<{ path: string }>;
-};
+import { showPopup } from '../store/PopupStore';
 
 interface CameraCaptureModalProps {
     visible: boolean;
@@ -30,32 +28,42 @@ export function CameraCaptureModal({
     onClose,
     onCaptured,
 }: CameraCaptureModalProps): React.JSX.Element {
-    const cameraRef = useRef<CameraInstance>(null);
     const [position, setPosition] = useState<TargetCameraPosition>('back');
     const [isTaking, setIsTaking] = useState(false);
     const device = useCameraDevice(position);
+    const photoOutput = usePhotoOutput();
 
     const handleFlip = (): void => {
         setPosition(prev => (prev === 'back' ? 'front' : 'back'));
     };
 
     const handleCapture = async (): Promise<void> => {
-        const takePhotoFn = cameraRef.current?.takePhoto;
-        if (!takePhotoFn || isTaking) {
+        if (!device || isTaking) {
             return;
         }
 
         setIsTaking(true);
         try {
-            const photo = await takePhotoFn();
-            const uri = photo.path.startsWith('file://')
-                ? photo.path
-                : `file://${photo.path}`;
+            const photo = await photoOutput.capturePhoto({}, {});
+            const filePath = await photo.saveToTemporaryFileAsync();
+            photo.dispose();
+            const uri = filePath.startsWith('file://')
+                ? filePath
+                : `file://${filePath}`;
             onCaptured(uri);
             onClose();
-        } finally {
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Could not take photo';
+            showPopup({
+                message: 'Could not take photo',
+                description: msg,
+                type: 'danger',
+            });
             setIsTaking(false);
+            return;
         }
+
+        setIsTaking(false);
     };
 
     return (
@@ -68,10 +76,10 @@ export function CameraCaptureModal({
             <View style={eStyles.root}>
                 {device ? (
                     <Camera
-                        ref={cameraRef}
                         style={StyleSheet.absoluteFill}
                         device={device}
                         isActive={visible}
+                        outputs={[photoOutput]}
                     />
                 ) : (
                     <View style={eStyles.fallback}>

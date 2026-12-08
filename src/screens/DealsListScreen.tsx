@@ -4,6 +4,7 @@ import {
     Text,
     SectionList,
     StyleSheet,
+    Animated,
 } from 'react-native';
 import { observer } from 'mobx-react-lite';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -12,10 +13,10 @@ import { RootStackParamList } from '../types/navigation';
 import { Deal, DealSection } from '../types/deal';
 import { dealsStore } from '../store/DealsStore';
 import { themeStore } from '../store/ThemeStore';
-import { GradientTitle } from '../components/GradientTitle';
 import { DealRowCard } from '../components/DealRowCard';
 import { DealActionSheet } from '../components/DealActionSheet';
 import { ReButton } from '../components/UiPrimitives';
+import DealSeal from '../../assets/icons/deal-seal.svg';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DealsList'>;
 
@@ -48,15 +49,19 @@ export const DealsListScreen = observer(function DealsListScreen({
         />
     );
 
+    console.log('sections:', dealsStore.sections);
+
     return (
         <View style={[eStyles.screen, { backgroundColor: c.appBg }]}>
-            <View style={eStyles.header}>
-                <ReButton
-                    label="+ New Deal"
-                    size="sm"
-                    onPress={() => navigation.navigate('CreateDeal')}
-                />
-            </View>
+            {dealsStore.sections.length > 0 && (
+                <View style={eStyles.header}>
+                    <ReButton
+                        label="+ New Deal"
+                        size="sm"
+                        onPress={() => navigation.navigate('CreateDeal')}
+                    />
+                </View>
+            )}
 
             <SectionList<Deal, DealSection>
                 sections={dealsStore.sections}
@@ -67,12 +72,19 @@ export const DealsListScreen = observer(function DealsListScreen({
                 stickySectionHeadersEnabled={false}
                 ListEmptyComponent={
                     <View style={eStyles.emptyBox}>
+                        <DealSeal width={64} height={64} />
                         <Text style={[eStyles.emptyTitle, tStyles.emptyTitle, { color: c.ink }]}>
                             No deals yet
                         </Text>
                         <Text style={[eStyles.emptySubtitle, tStyles.emptySubtitle, { color: c.subInk }]}>
-                            Create your first deal with a person, terms, photo proof, and deadline.
+                            Create your first deal with a person
                         </Text>
+                        <ReButton
+                            style={tStyles.button}
+                            label="+ New Deal"
+                            size="md"
+                            onPress={() => navigation.navigate('CreateDeal')}
+                        />
                     </View>
                 }
             />
@@ -112,7 +124,7 @@ const eStyles = EStyleSheet.create({
         marginBottom: '8rem',
     },
     emptyBox: {
-        marginTop: '48rem',
+        marginTop: '50%',
         alignItems: 'center',
         paddingHorizontal: '24rem',
         gap: '6rem',
@@ -137,4 +149,7 @@ const tStyles = StyleSheet.create({
     emptySubtitle: {
         fontSize: 14,
     },
+    button: {
+        marginTop: 8,
+    }
 });

@@ -139,7 +139,7 @@ export const DealCardScreen = observer(function DealCardScreen({
             await Share.open({
                 message: `Hi! Friendly reminder about our deal: ${deal.condition}. The deadline was ${formattedDate}.`,
             });
-        } catch {
+        } catch (err) {
             showPopup({
                 message: 'Could not open share menu',
                 type: 'warning',
@@ -187,7 +187,7 @@ export const DealCardScreen = observer(function DealCardScreen({
 
                 {deal.photoUri ? (
                     <SurfaceCard style={eStyles.photoCard}>
-                        <Text style={[tStyles.fieldLabel, { color: c.subInk }]}>Photo Proof</Text>
+                        <Text style={[tStyles.fieldLabel, { color: c.subInk }]}>Photo</Text>
                         <Image
                             source={{
                                 uri: deal.photoUri.startsWith('file://')

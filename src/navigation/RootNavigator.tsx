@@ -31,7 +31,7 @@ export const RootNavigator = observer(function RootNavigator(): React.JSX.Elemen
             <Stack.Screen
                 name="DealsList"
                 component={DealsListScreen}
-                options={{ title: 'Deal Diller' }}
+                options={{ title: 'Deal Dealer' }}
             />
             <Stack.Screen
                 name="CreateDeal"
